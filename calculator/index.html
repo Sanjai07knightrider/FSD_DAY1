@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple Calculator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .calculator {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      width: 300px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+      margin-top: 0;
+    }
+
+    .input-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: #555;
+      font-weight: bold;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+    }
+
+    .operation-group {
+      margin-bottom: 15px;
+    }
+
+    .operation-group label {
+      display: block;
+      margin-bottom: 8px;
+      color: #555;
+      font-weight: bold;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 15px;
+    }
+
+    button {
+      padding: 12px;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .op-btn {
+      background: #667eea;
+      color: white;
+    }
+
+    .op-btn:hover {
+      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .op-btn.active {
+      background: #764ba2;
+    }
+
+    .calculate-btn {
+      grid-column: 1 / -1;
+      background: #48bb78;
+      color: white;
+      font-size: 18px;
+    }
+
+    .calculate-btn:hover {
+      background: #38a169;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(72, 187, 120, 0.3);
+    }
+
+    .result {
+      background: #f7fafc;
+      padding: 15px;
+      border-radius: 5px;
+      text-align: center;
+      min-height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .result-label {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 5px;
+    }
+
+    .result-value {
+      font-size: 32px;
+      font-weight: bold;
+      color: #667eea;
+      word-break: break-all;
+    }
+
+    .error {
+      color: #e53e3e;
+      font-size: 14px;
+      margin-top: 5px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <h1>🧮 Calculator</h1>
+
+    <div class="input-group">
+      <label for="num1">First Number</label>
+      <input type="number" id="num1" placeholder="Enter first number" step="any">
+    </div>
+
+    <div class="input-group">
+      <label for="num2">Second Number</label>
+      <input type="number" id="num2" placeholder="Enter second number" step="any">
+    </div>
+
+    <div class="operation-group">
+      <label>Operation</label>
+      <div class="buttons">
+        <button class="op-btn active" data-operation="add">➕ Add</button>
+        <button class="op-btn" data-operation="subtract">➖ Subtract</button>
+        <button class="op-btn" data-operation="multiply">✖️ Multiply</button>
+        <button class="op-btn" data-operation="divide">➗ Divide</button>
+      </div>
+    </div>
+
+    <button class="calculate-btn" onclick="calculate()">Calculate</button>
+
+    <div style="margin-top: 20px;">
+      <div class="result-label">Result:</div>
+      <div class="result">
+        <div id="result-display">0</div>
+      </div>
+      <div class="error" id="error"></div>
+    </div>
+  </div>
+
+  <script>
+    let selectedOperation = 'add';
+
+    document.querySelectorAll('.op-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        selectedOperation = this.dataset.operation;
+      });
+    });
+
+    async function calculate() {
+      const num1 = document.getElementById('num1').value;
+      const num2 = document.getElementById('num2').value;
+      const errorDiv = document.getElementById('error');
+      const resultDiv = document.getElementById('result-display');
+
+      errorDiv.textContent = '';
+
+      if (!num1 || !num2) {
+        errorDiv.textContent = 'Please enter both numbers';
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/calculate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            num1: parseFloat(num1),
+            num2: parseFloat(num2),
+            operation: selectedOperation
+          })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          resultDiv.textContent = data.result;
+          errorDiv.textContent = '';
+        } else {
+          errorDiv.textContent = data.error || 'An error occurred';
+          resultDiv.textContent = '0';
+        }
+      } catch (error) {
+        errorDiv.textContent = 'Error: ' + error.message;
+        resultDiv.textContent = '0';
+      }
+    }
+
+    document.getElementById('num1').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') calculate();
+    });
+
+    document.getElementById('num2').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') calculate();
+    });
+  </script>
+</body>
+</html>
